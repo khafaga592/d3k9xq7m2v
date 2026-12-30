@@ -219,6 +219,8 @@
     var head = '<h1 class="title">' + esc(mm.label) + '</h1>' +
       '<div class="big">' + mm.f(mm.get(a)) + '<span style="font-size:.42em;font-weight:600">' + mm.unit + '</span></div>' +
       '<p class="cap">' + esc(mm.note(a)) + (lineId ? ' · ' + esc(lineName(lineId)) + ' line' : '') + '</p>';
+    var coverageNote = m === 'hospital' ?
+      '<p class="cap">Whole month, all lines: the median first hospital (AM) visit is 10:57, and 216 of 258 timed AM visits start before noon. The team reaches hospitals in the morning; the gap is how many, not when.</p>' : '';
 
     // by line
     var lineRows = '';
@@ -252,7 +254,7 @@
         '<span class="rv">' + mm.f(val) + mm.unit + '</span><span class="chev">›</span></button>';
     }).join('');
 
-    return backBtn() + head +
+    return backBtn() + head + coverageNote +
       (lineRows ? '<div class="sect">By line</div><div class="rows">' + lineRows + '</div>' : '') +
       '<div class="sect">By person · ' + rows.length + '</div><div class="rows">' + personRows + '</div>';
   }
