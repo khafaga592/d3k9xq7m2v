@@ -299,7 +299,7 @@
       var adh = x.a.pl ? 100 * x.a.v / x.a.pl : 0;
       return '<button class="row" data-act="person" data-pi="' + x.pi + '">' +
         '<span class="rl"><span class="rn">' + esc(P[x.pi].n) + '</span>' +
-        '<span class="rs">' + esc(lineName(P[x.pi].l)) + ' · ' + nf(x.a.v) + ' visits · ' + nf(x.a.pl) + ' planned · ' + n1(x.a.abs) + ' absent</span>' +
+        '<span class="rs">' + esc(lineName(P[x.pi].l)) + ' · ' + nf(x.a.v) + ' visits · ' + nf(x.a.pl) + ' planned · ' + (x.a.abs ? n1(x.a.abs) + ' absent' : 'no absence') + '</span>' +
         '<span class="minibar"><i class="' + (adh < 80 ? 'o' : '') + '" style="width:' + Math.max(1, Math.min(100, adh)).toFixed(1) + '%"></i></span></span>' +
         '<span class="rv">' + (x.a.pl >= 25 ? pct(adh) : '—') + '</span><span class="chev">›</span></button>';
     }).join('');
