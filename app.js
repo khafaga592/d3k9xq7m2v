@@ -37,7 +37,7 @@
     var h = Math.floor(m / 60), mi = Math.round(m % 60);
     return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi;
   }
-  function adh(a) { return a.pl >= 25 ? pct(a.pl ? 100 * a.v / a.pl : 0) : '—'; }
+  function adh(a) { return a.pl >= 25 ? pct(a.pl ? 100 * a.op / a.pl : 0) : '—'; }
   function shortDate(di) {
     var p = DAYS[di].d.split('-');
     return p[2].replace(/^0/, '') + ' Dec';
@@ -78,7 +78,8 @@
   var M = {
     visits:    { label: 'Visits',            unit: '',      get: function (a) { return a.v; },                 f: nf,  note: function (a) { return a.activeDays + ' working days with visits'; } },
     planned:   { label: 'Planned calls',     unit: '',      get: function (a) { return a.pl; },                f: nf,  note: function (a) { return nf(a.op) + ' made · ' + nf(a.ms) + ' missed'; } },
-    adherence: { label: 'Plan adherence',    unit: '%',     get: function (a) { return a.pl ? 100 * a.v / a.pl : 0; }, f: function (n) { return Math.round(n); }, note: function (a) { return nf(a.v) + ' visits against ' + nf(a.pl) + ' planned'; } },
+    adherence: { label: 'Plan adherence',    unit: '%',     get: function (a) { return a.pl ? 100 * a.op / a.pl : 0; }, f: function (n) { return Math.round(n); }, note: function (a) { return nf(a.op) + ' of ' + nf(a.pl) + ' planned calls made'; } },
+    delivered: { label: 'Plan delivered',    unit: '%',     get: function (a) { return a.pl ? 100 * a.v / a.pl : 0; }, f: function (n) { return Math.round(n); }, note: function (a) { return nf(a.v) + ' visits against ' + nf(a.pl) + ' planned calls'; } },
     onplan:    { label: 'On-plan visits',    unit: '',      get: function (a) { return a.op; },                f: nf,  note: function (a) { return pct(a.pl ? 100 * a.op / a.pl : 0) + ' of the plan'; } },
     offplan:   { label: 'Visits off plan',   unit: '',      get: function (a) { return a.v - a.op; },          f: nf,  note: function (a) { return pct(a.v ? 100 * (a.v - a.op) / a.v : 0) + ' of all visits'; } },
     missed:    { label: 'Planned calls missed', unit: '',   get: function (a) { return a.ms; },                f: nf,  note: function (a) { return pct(a.pl ? 100 * a.ms / a.pl : 0) + ' of the plan'; } },
@@ -170,7 +171,7 @@
       '<p class="msg">We are not visiting too little. <em>We are visiting something other than what we planned.</em></p>' +
       '<p class="sub">' + esc(shortDate(state.from)) + ' to ' + esc(shortDate(state.to)) + ' · ' + scopePeople().length + ' people · ' + nf(a.v) + ' visits recorded in Live Rep</p>' +
 
-      '<div class="tiles">' + tile('visits', 0, ' o') + tile('planned') + tile('adherence', 0, ' o') + tile('people') + '</div>' +
+      '<div class="tiles">' + tile('visits', 0, ' o') + tile('planned') + tile('delivered', 0, ' o') + tile('people') + '</div>' +
 
       '<div class="segwrap">' +
         '<div class="legend" style="margin:0 0 7px">The ' + nf(a.pl) + ' planned calls</div>' +
@@ -230,7 +231,7 @@
         var t = totals[i], val = mm.get(t);
         return '<button class="row" data-act="linemetric" data-m="' + m + '" data-line="' + l.id + '">' +
           '<span class="rl"><span class="rn">' + esc(l.name) + '</span>' +
-          '<span class="rs">' + nf(t.v) + ' visits · ' + nf(t.pl) + ' planned · ' + pct(t.pl ? 100 * t.v / t.pl : 0) + ' adherence</span>' +
+          '<span class="rs">' + nf(t.v) + ' visits · ' + nf(t.op) + ' of ' + nf(t.pl) + ' planned made · ' + pct(t.pl ? 100 * t.op / t.pl : 0) + '</span>' +
           '<span class="minibar"><i style="width:' + Math.max(2, 100 * val / maxV).toFixed(1) + '%"></i></span></span>' +
           '<span class="rv">' + mm.f(val) + mm.unit + '</span><span class="chev">›</span></button>';
       }).join('');
@@ -246,7 +247,7 @@
       var val = mm.get(x.a);
       return '<button class="row" data-act="person" data-pi="' + x.pi + '">' +
         '<span class="rl"><span class="rn">' + esc(P[x.pi].n) + '</span>' +
-        '<span class="rs">' + esc(lineName(P[x.pi].l)) + ' · ' + nf(x.a.v) + ' visits · ' + adh(x.a) + ' adherence</span>' +
+        '<span class="rs">' + esc(lineName(P[x.pi].l)) + ' · ' + nf(x.a.v) + ' visits · ' + nf(x.a.op) + ' of ' + nf(x.a.pl) + ' planned made · ' + adh(x.a) + '</span>' +
         '<span class="minibar"><i style="width:' + Math.max(2, 100 * val / maxP).toFixed(1) + '%"></i></span></span>' +
         '<span class="rv">' + mm.f(val) + mm.unit + '</span><span class="chev">›</span></button>';
     }).join('');
@@ -281,8 +282,8 @@
     return backBtn() +
       '<p class="kicker">' + esc(lineName(p.l)) + ' line' + (p.m ? ' · reports to ' + esc(p.m) : '') + '</p>' +
       '<h1 class="title">' + esc(p.n) + '</h1>' +
-      '<div class="big small">' + (a.pl >= 25 ? pct(100 * a.v / a.pl) : '—') + '<span style="font-size:.42em;font-weight:600"> adherence</span></div>' +
-      '<p class="cap">' + (a.pl >= 25 ? '' : 'Carries almost no plan this month, so adherence is not meaningful. ') + nf(a.v) + ' visits against ' + nf(a.pl) + ' planned calls · ' + nf(a.op) + ' on plan · ' + nf(a.ms) + ' missed · ' + nf(a.v - a.op) + ' outside the plan</p>' +
+      '<div class="big small">' + (a.pl >= 25 ? pct(100 * a.op / a.pl) : '—') + '<span style="font-size:.42em;font-weight:600"> planned calls made</span></div>' +
+      '<p class="cap">' + (a.pl >= 25 ? '' : 'Carries almost no plan this month, so adherence is not meaningful. ') + nf(a.v) + ' visits against ' + nf(a.pl) + ' planned calls (' + pct(a.pl ? 100 * a.v / a.pl : 0) + ' of the plan volume) · ' + nf(a.op) + ' on plan · ' + nf(a.ms) + ' missed · ' + nf(a.v - a.op) + ' outside the plan</p>' +
       '<div class="grid2">' +
         stat('Visits', nf(a.v)) + stat('Planned', nf(a.pl)) + stat('Missed', nf(a.ms), 'o') + stat('Outside plan', nf(a.v - a.op)) +
         stat('Hospital', nf(a.am)) + stat('2 min or less', nf(a.s2), 'o') + stat('Average visit', n1(a.ndur ? a.dur / a.ndur : 0) + ' min') +
@@ -296,7 +297,7 @@
     var rows = scopePeople().map(function (pi) { return { pi: pi, a: pAgg(pi) }; })
       .sort(function (x, y) { return y.a.v - x.a.v; });
     var body = rows.map(function (x) {
-      var adh = x.a.pl ? 100 * x.a.v / x.a.pl : 0;
+      var adh = x.a.pl ? 100 * x.a.op / x.a.pl : 0;
       return '<button class="row" data-act="person" data-pi="' + x.pi + '">' +
         '<span class="rl"><span class="rn">' + esc(P[x.pi].n) + '</span>' +
         '<span class="rs">' + esc(lineName(P[x.pi].l)) + ' · ' + nf(x.a.v) + ' visits · ' + nf(x.a.pl) + ' planned · ' + (x.a.abs ? n1(x.a.abs) + ' absent' : 'no absence') + '</span>' +
@@ -304,16 +305,16 @@
         '<span class="rv">' + (x.a.pl >= 25 ? pct(adh) : '—') + '</span><span class="chev">›</span></button>';
     }).join('');
     return backBtn() + '<h1 class="title">The 22 people</h1>' +
-      '<p class="cap">Sorted by visits. The bar is adherence to plan; orange is below 80%.</p>' +
+      '<p class="cap">Sorted by visits. The bar is planned calls made against planned calls; orange is below 80%.</p>' +
       '<div class="rows">' + body + '</div>';
   }
 
   function vDecisions() {
     var a = agg(scopeCells());
-    var overall = a.pl ? 100 * a.v / a.pl : 0;
+    var overall = a.pl ? 100 * a.op / a.pl : 0;
     var lineRows = LINES.map(function (l) {
       var t = agg(scopeCells().filter(function (c) { return P[c.pi].l === l.id; }));
-      var adh = t.pl ? 100 * t.v / t.pl : 0;
+      var adh = t.pl ? 100 * t.op / t.pl : 0;
       var ok = adh >= 80;
       return '<div class="linebar">' +
         '<span class="ln">' + esc(l.name) + '</span>' +
@@ -323,7 +324,7 @@
     }).join('');
     var okCount = LINES.filter(function (l) {
       var t = agg(scopeCells().filter(function (c) { return P[c.pi].l === l.id; }));
-      return (t.pl ? 100 * t.v / t.pl : 0) >= 80;
+      return (t.pl ? 100 * t.op / t.pl : 0) >= 80;
     }).length;
 
     var exc = [
@@ -346,7 +347,7 @@
       '<div class="card"><div class="num">Decision 01</div>' +
         '<h3>Minimum 80% plan adherence</h3>' +
         '<div class="big small" style="margin-top:8px">' + pct(overall) + '</div>' +
-        '<p>Whole team, this filter. ' + okCount + ' of ' + LINES.length + ' lines are at or above 80%.</p>' +
+        '<p>Planned calls made against planned calls, this filter: ' + nf(a.op) + ' of ' + nf(a.pl) + '. ' + okCount + ' of ' + LINES.length + ' lines are at or above 80%.</p>' +
         '<div style="margin-top:12px">' + lineRows + '</div>' +
         '<p style="font-size:11px;opacity:.8">The white line on each bar is the 80% target.</p>' +
       '</div>' +
